@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0
+
+### Minor Changes
+
+- `createLocaleHandle` no longer seeds the `locale` cookie for a cookie-less
+  request on a prefixed path; it only corrects a cookie the visitor already
+  carries. The seed put `Set-Cookie` on every crawler's and first visitor's
+  `/en/…` page, and a CDN never caches a response that sets a cookie, so a whole
+  non-default locale went uncached (szkolyjogi.pl, 2026-11-16: daily crawler
+  bursts on `/en` reached the origin and took it down). Behaviour change: a first
+  visit to `/en/…` is no longer remembered server-side — write `LOCALE_COOKIE`
+  in the browser if the app wants it (the switcher still writes it on a switch).
+
 ## 1.0.0
 
 ### Major Changes

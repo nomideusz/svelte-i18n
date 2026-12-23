@@ -294,11 +294,11 @@ Per request the handle:
 
 - redirects a bare-root (`/`) visitor to their locale's home when it is not the default (cookie preference, else `Accept-Language`), **keeping the query string** — `/` is where ad traffic lands and `utm`/`gclid` must survive the hop;
 - resolves the locale from the URL prefix and sets `event.locals.locale`;
-- keeps the `locale` cookie in sync — but **only where the URL decided the locale**: a prefixed path, or the bare root. An un-prefixed path says nothing about a locale, so the default locale is an assumption there, and writing it would erase a preference the visitor made elsewhere;
+- corrects a `locale` cookie the visitor already carries — **never seeds one** for a cookie-less request, and **only where the URL decided the locale**: a prefixed path, or the bare root. An un-prefixed path says nothing about a locale, so the default locale is an assumption there, and writing it would erase a preference the visitor made elsewhere;
 - ignores a cookie naming a locale you no longer serve (left in, it would suppress the redirect and let the canonical `/` serve a negotiated language);
 - replaces `%lang%` in `app.html`, and sends `Vary: accept-language, cookie` on the bare root — the one path whose response depends on who is asking.
 
-Cookie-less visitors on the default locale get no `Set-Cookie`, so their responses stay CDN-cacheable. Compose it with `sequence()` from `@sveltejs/kit/hooks` and declare `locale: string` in `App.Locals`.
+Cookie-less visitors get no `Set-Cookie` on any locale, so every locale's pages stay CDN-cacheable (a CDN never caches a response that sets a cookie). To remember a first visit to `/en/…`, write `LOCALE_COOKIE` in the browser; `LocaleSwitcher` already writes it on every switch. Compose it with `sequence()` from `@sveltejs/kit/hooks` and declare `locale: string` in `App.Locals`.
 
 The lower-level `resolveLocale({ pathname, acceptLanguage }, routing)` is exported too: URL prefix wins; `Accept-Language` is only consulted at the bare root, so deep un-prefixed paths stay on the default locale and remain stable for crawlers.
 

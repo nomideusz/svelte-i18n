@@ -49,8 +49,11 @@ interface HandleInput<E extends HandleEvent> {
  * keep the `locale` cookie in sync; and replace `%lang%` in app.html with the
  * locale.
  *
- * Cookie-less visitors on the default locale (most humans and every crawler)
- * get NO Set-Cookie, so their responses stay cacheable at the CDN. The bare
+ * Cookie-less visitors (every crawler, every first visit) get NO Set-Cookie
+ * on any locale, so their responses stay cacheable at the CDN; the handle only
+ * corrects a cookie the visitor already carries. Seed the preference on the
+ * client (`LocaleSwitcher` writes it on every switch; an app that wants a
+ * first visit to `/en/…` remembered writes `LOCALE_COOKIE` in the browser). The bare
  * root is served with `Vary: accept-language, cookie`, since it is the one
  * path whose response depends on who is asking.
  *
@@ -109,8 +112,12 @@ export function createLocaleHandle(config: LocaleRoutingConfig, options: LocaleH
     // Write only where the URL decided the locale — a prefixed path, or the
     // bare root. On un-prefixed paths the default locale is an assumption, not
     // a choice, and writing it there erases a preference the visitor made.
+    // And only to correct a cookie the visitor already has: seeding one for a
+    // cookie-less request put Set-Cookie on every crawler's and first-timer's
+    // prefixed page, and a CDN never caches a response that sets a cookie — a
+    // whole non-default locale went uncached. The client seeds it instead.
     const urlDecided = !isApp && (prefixed || pathname === '/');
-    if (urlDecided && (cookieLocale ? cookieLocale !== locale : locale !== config.defaultLocale)) {
+    if (urlDecided && cookieLocale !== undefined && cookieLocale !== locale) {
       event.cookies.set(LOCALE_COOKIE, locale, {
         path: '/',
         maxAge: YEAR,

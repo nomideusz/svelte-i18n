@@ -38,6 +38,15 @@ describe('createLocaleHandle', () => {
     expect(await res.text()).toBe('<html lang="pl">');
   });
 
+  it('cookie-less visitor on a prefixed path: no Set-Cookie (cacheable)', async () => {
+    // A CDN never caches a response that sets a cookie: seeding one here left
+    // every /en page uncached for every crawler and first visit.
+    const { res, set, locals } = await run(handle, '/en/krakow');
+    expect(set).toEqual([]);
+    expect(locals.locale).toBe('en');
+    expect(await res.text()).toBe('<html lang="en">');
+  });
+
   it('prefixed URL is the source of truth and syncs the cookie', async () => {
     const { set, locals } = await run(handle, '/en/krakow', { cookie: 'pl' });
     expect(locals.locale).toBe('en');
